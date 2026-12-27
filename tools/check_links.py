@@ -15,8 +15,7 @@ from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parent.parent
 LINK_PATTERN = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
-FENCE_PATTERN = re.compile(r"(?ms)^[ \t]*(`{3,}|~{3,}).*?^[ \t]*\1[ \t]*$")
-HTML_SRC_PATTERN = re.compile(r"""(?is)<img[^>]+src=["']([^"']+)["']""")
+HTML_SRC_PATTERN = re.compile(r"""(?is)<img\b[^>]*?\ssrc\s*=\s*["']([^"']+)["']""")
 SKIP_PREFIXES = ("http://", "https://", "mailto:", "tel:", "#")
 SKIP_NAMES = {
     "upstream-review-report.md",
@@ -90,13 +89,31 @@ def _missing_relative(path: Path, target: str) -> str | None:
     return f"{target} → 找不到 {shown}"
 
 
+def _strip_code(text: str) -> str:
+    kept: list[str] = []
+    fence = ""
+    for line in text.splitlines():
+        if fence:
+            end = line.strip()
+            if len(end) >= len(fence) and not end.strip(fence[0]):
+                fence = ""
+            continue
+        marker = re.match(r"^[ \t]*(`{3,}|~{3,})", line)
+        if marker:
+            fence = marker[1]
+            continue
+        kept.append(line)
+    return "\n".join(kept)
+
+
 def check_document(path: Path) -> list[str]:
     problems: list[str] = []
-    text = FENCE_PATTERN.sub("", path.read_text(encoding="utf-8"))
+    text = _strip_code(path.read_text(encoding="utf-8"))
     seen: set[str] = set()
     for pattern in (LINK_PATTERN, HTML_SRC_PATTERN):
         for match in pattern.finditer(text):
-            missing = _missing_relative(path, match.group(1))
+            target = f"<{match[1]}>" if pattern is HTML_SRC_PATTERN else match[1]
+            missing = _missing_relative(path, target)
             if missing and missing not in seen:
                 seen.add(missing)
                 problems.append(missing)

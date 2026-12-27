@@ -44,3 +44,13 @@ def test_longer_fence_is_not_closed_by_a_shorter_one(docs) -> None:
 
 def test_broken_image_is_reported_once(docs) -> None:
     assert len(docs("![i](missing.png)")) == 1
+
+
+def test_fence_length_and_html_sources(docs) -> None:
+    check = docs
+
+    assert not check("````md\n```\n[a](hidden.md)\n`````")
+    assert not check("~~~md\n[a](hidden.md)")
+    assert check("~~~\n~~~\n[a](missing.md)")
+    assert not check('<img data-src="ignored.png" src="https://example.com/a">')
+    assert check('<img src = "missing file.png">')
