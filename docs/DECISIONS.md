@@ -20,3 +20,9 @@
 
 - 本 repo 可執行程式碼僅有 `tools/` 下的維護用 Python 腳本與測試；`skills/immersive-web-storytelling/` 全為 Markdown 文件（無 JS/TS/Python 原始碼），因此 `codeql.yml` 語言矩陣設為 `python`。
 - 觸發條件：若上游未來在 `skills/` 新增 JS/TS 或其他語言腳本，同步時一併擴充 `codeql.yml` 的 `languages`。
+
+## 2026-12-30：減少不必要的 Actions 執行
+
+維護者有 fork 因為推送時執行太多流程而被 GitHub 停用 Actions。本 fork 改為：只改維護紀錄的推送不跑 CI，只改文件的推送不跑 CodeQL。PR、排程與手動執行不變，所以必過檢查不受影響。維護紀錄的連結由推送前的本機檢查把關。
+
+**重審條件**：文件類修改弄壞檢查卻沒被發現時。
